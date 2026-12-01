@@ -242,11 +242,11 @@ tests them. Themes cannot add options. New options come in engine releases (sect
 
 | Option | Values | Default | What changes |
 |---|---|---|---|
-| `width` | `narrow` (44rem), `default` (55rem), `wide` (72rem) | `default` | Maximum width of the content column |
-| `header` | `bar`: logo left, links right · `centered`: logo centred, links below · `minimal`: logo only, links move to the footer | `bar` | The page header |
-| `banner` | `block`: full-width colour block · `card`: a card in the column · `strip`: a thin coloured strip with the status line beside the logo | `block` | The overall status banner |
+| `width` | `narrow` (44rem), `default` (the theme's own column; 60rem in the default theme), `wide` (72rem) | `default` | Maximum width of the content column, through the engine variable `--y-col` |
+| `header` | `bar`: logo left, links right · `centered`: logo centred, links below it · `minimal`: logo only; the links, "Get updates" and the light/dark switch move to the footer | `bar` | The page header |
+| `banner` | `block`: a full-width colour band · `card`: a card in the content column, using the `border-width`, `radius` and `shadow` tokens · `strip`: a slim band with the status and its details on one line | `block` | The overall status banner |
 | `sections` | Any order of `maintenance`, `components`, `metrics`, `recent` | that order | Order of the sections under the banner |
-| `components` | `rows`: one per line · `grid`: two columns of cards on wide screens · `compact`: no descriptions, shorter bars, two-line rows | `rows` | Component list |
+| `components` | `rows`: one per line · `grid`: two columns of cards from 720px wide, each with its badge under the name and the last 30 days of bars (as on phones) · `compact`: no descriptions, shorter bars, tighter spacing | `rows` | Component list |
 | `legend` | `top` (above the components), `bottom` | `bottom` | The bar colour key |
 | `footer` | `row`, `centered`, `stacked` | `row` | The page footer |
 
@@ -260,8 +260,12 @@ What a theme can never change, whatever it picks:
 - The admin's own settings win over the theme: logo, brand colour, header and footer HTML, and
   custom CSS.
 
-yasp exposes the chosen values to CSS as attributes on the root element, for example
-`html[data-y-banner="card"]`, so `theme.css` can refine a layout.
+yasp exposes the chosen values to CSS as attributes on the root element (`data-y-width`,
+`data-y-header`, `data-y-banner`, `data-y-components`, `data-y-legend`, `data-y-footer`), so
+`theme.css` can refine a layout, for example `:root[data-y-banner=card] .y-banner`.
+
+The engine's own layout rules match the option inside `:where()`, so they weigh no more than the
+part they style. A theme's rules for the same part come later and win.
 
 ## 6. The stylesheet: `theme.css`
 
