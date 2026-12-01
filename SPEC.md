@@ -389,9 +389,10 @@ State is exposed as attributes, never as class names:
   loop on a protected part.
 - **`!important`.** Not allowed. The theme loads after the engine's stylesheet (section 10), so
   it already wins ties.
-- **Variables.** `theme.css` may not set custom properties; they go in `theme.toml`. It may read
-  tokens (`--y-…`), the theme's own `[vars]` and the engine variables in 4.5, and nothing else, so
-  a typo is an error rather than a silent fallback.
+- **Variables.** `theme.css` may read tokens (`--y-…`), the theme's own `[vars]` and the engine
+  variables in 4.5, and nothing else, so a typo is an error rather than a silent fallback. It may
+  also set one of its own `[vars]` on any element, for example a per-status colour on the banner;
+  the variable must be declared in `theme.toml` first. Tokens are set only in `[tokens]`.
 
 ### 6.5 Size
 
@@ -539,9 +540,10 @@ yasp ships with the themes from this repository that are marked `builtin = true`
 `catalogue.toml`. They are compiled into the binary at a pinned commit and validated during
 yasp's build, so a status page never depends on the network to look right.
 
-Until rollout step 4 moves them here, the built-in themes live in the yasp repository under
-`crates/yasp-web/themes/<id>/`, in exactly this format. yasp's build script runs each one
-through the validator and fails the build if any breaks this specification.
+In the yasp repository, `themes/` holds the copy (`cargo xtask sync-themes <checkout>` makes
+it, and `themes/SOURCE` records the commit it came from). yasp's build scripts generate the list
+of valid themes and the dashboard's theme picker from `catalogue.toml`, and run every listed
+theme through the validator; the build fails if one breaks this specification.
 
 ## 11. This repository
 
