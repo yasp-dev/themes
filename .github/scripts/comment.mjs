@@ -48,7 +48,7 @@ else {
   run("git", ["-C", work, "remote", "add", "origin", remote]);
   writeFileSync(join(work, "README.md"), "Screenshots for pull requests, posted by the Screenshots workflow.\n");
 }
-const url = (path) => `https://github.com/${repo}/blob/previews/${path}?raw=true`;
+const url = (path) => `https://raw.githubusercontent.com/${repo}/previews/${path}`;
 const published = new Set();
 const put = (theme, name) => {
   const src = join(SHOTS, "chromium", theme, `${name}.png`);
