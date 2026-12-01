@@ -8,6 +8,8 @@
 //
 // Usage: node render.mjs <base url> "<theme ids>" <out dir>
 //   BROWSERS: "chromium firefox" by default. PLAYWRIGHT: the module to load (default playwright).
+//   FIXTURES: only these sample pages. WIDTHS: only these widths ("1280"). FULL=0: screenshot
+//   the window, not the whole page (for the gallery).
 // Writes <out>/<browser>/<theme>/<page>-<mode>-<width>.png and <out>/report.json, and exits 1
 // on any problem.
 
@@ -18,8 +20,12 @@ const pw = await import(process.env.PLAYWRIGHT || "playwright");
 const [base, themesArg, out] = process.argv.slice(2);
 const themes = themesArg.split(" ").filter(Boolean);
 const browsers = (process.env.BROWSERS || "chromium firefox").split(" ").filter(Boolean);
-const fixtures = readdirSync("fixtures").filter((f) => f.endsWith(".toml")).map((f) => f.slice(0, -5)).sort();
-const widths = [[1280, 900], [390, 844]];
+const only = (process.env.FIXTURES || "").split(" ").filter(Boolean);
+const fixtures = readdirSync("fixtures").filter((f) => f.endsWith(".toml")).map((f) => f.slice(0, -5))
+  .filter((f) => !only.length || only.includes(f)).sort();
+const sizes = (process.env.WIDTHS || "").split(" ").filter(Boolean).map(Number);
+const widths = [[1280, 900], [390, 844]].filter(([w]) => !sizes.length || sizes.includes(w));
+const fullPage = process.env.FULL !== "0";
 const origin = new URL(base).origin;
 
 // SPEC.md 6.3: parts a theme may never hide
@@ -37,6 +43,7 @@ if (!themes.length) {
 
 // manual statuses reach the page on the engine's first pass after start
 async function settled() {
+  if (!fixtures.includes("degraded")) return new Promise((r) => setTimeout(r, 5000));
   for (let i = 0; i < 120; i++) {
     const html = await fetch(`${base}/p/${themes[0]}--degraded`).then((r) => r.text()).catch(() => "");
     if (/y-banner[^"]*" data-status="degraded"/.test(html)) return;
@@ -132,7 +139,7 @@ for (const name of browsers) {
             const dir = join(out, name, theme);
             mkdirSync(dir, { recursive: true });
             const file = join(dir, `${fixture}${screen === "index" ? "" : `-${screen}`}-${scheme}-${w}.png`);
-            await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
+            await page.screenshot({ path: file, fullPage, animations: "disabled" });
             shots.push(file);
           }
         }

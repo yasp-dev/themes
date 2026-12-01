@@ -1,0 +1,86 @@
+# Keeps the README's screenshots current: on every push to main that touches a theme, renders
+# each built-in theme's operational sample page in light and dark and publishes the images to
+# the `previews` branch as gallery/<id>-light.png and gallery/<id>-dark.png.
+name: Gallery
+
+on:
+  push:
+    branches: [main]
+    paths: [themes/**, fixtures/**, catalogue.toml, .github/**]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gallery
+  cancel-in-progress: true
+
+jobs:
+  gallery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - id: yasp
+        run: echo "rev=$(cat .github/yasp-commit)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: yasp-dev/yasp
+          ref: ${{ steps.yasp.outputs.rev }}
+          path: yasp
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node .github/scripts/prepare.mjs yasp HEAD "" ""
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: yasp
+      - working-directory: yasp
+        run: cargo build --release -p yasp
+      - run: |
+          npm install --no-save --ignore-scripts playwright@1.65.1
+          npx playwright install --with-deps chromium
+      - name: Start yasp with the operational sample page
+        run: |
+          mkdir -p run/fixtures && cp fixtures/operational.toml run/fixtures/ && cd run
+          printf 'base_url = "http://127.0.0.1:8080"\nlisten = "127.0.0.1:8080"\n[database]\nurl = "sqlite://yasp.db?mode=rwc"\n' > yasp.toml
+          ../yasp/target/release/yasp theme-fixtures fixtures > seed.log 2>&1 || { cat seed.log; exit 1; }
+          nohup ../yasp/target/release/yasp serve > yasp.log 2>&1 &
+          for i in $(seq 60); do curl -fs -o /dev/null http://127.0.0.1:8080/healthz && exit 0; sleep 1; done
+          cat yasp.log; exit 1
+      - name: Render
+        env:
+          BROWSERS: chromium
+          FIXTURES: operational
+          WIDTHS: "1280"
+          FULL: "0"
+        run: |
+          themes=$(node -e 'import("./.github/scripts/lib.mjs").then(m => console.log(m.builtin(require("fs").readFileSync("catalogue.toml", "utf8")).join(" ")))')
+          node .github/scripts/render.mjs http://127.0.0.1:8080 "$themes" shots || echo "::warning::some rendering checks failed; the gallery is published anyway"
+          mkdir gallery
+          for id in $themes; do
+            for mode in light dark; do cp "shots/chromium/$id/operational-$mode-1280.png" "gallery/$id-$mode.png"; done
+          done
+      - name: Publish to the previews branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          for attempt in 1 2 3; do
+            rm -rf pv
+            if git ls-remote --exit-code --heads "$remote" previews > /dev/null; then
+              git clone --quiet --depth 1 --branch previews "$remote" pv
+            else
+              git init --quiet -b previews pv && git -C pv remote add origin "$remote"
+            fi
+            rm -rf pv/gallery && cp -r gallery pv/gallery
+            git -C pv add -A
+            git -C pv diff --cached --quiet && { echo "gallery unchanged"; exit 0; }
+            git -C pv -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet -m "Gallery for ${GITHUB_SHA::7}"
+            git -C pv push --quiet origin previews && exit 0
+            sleep 5
+          done
+          exit 1
