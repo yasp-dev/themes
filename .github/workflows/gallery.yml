@@ -22,12 +22,11 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - id: yasp
-        run: echo "rev=$(cat .github/yasp-commit)" >> "$GITHUB_OUTPUT"
+      - run: cat .github/yasp.env >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           repository: yasp-dev/yasp
-          ref: ${{ steps.yasp.outputs.rev }}
+          ref: ${{ env.YASP_VERSION }}
           path: yasp
           persist-credentials: false
       - uses: actions/setup-node@v4

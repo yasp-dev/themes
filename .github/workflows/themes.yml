@@ -28,17 +28,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - id: yasp
-        run: echo "rev=$(cat .github/yasp-commit)" >> "$GITHUB_OUTPUT"
-      - id: cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cargo/bin/yasp-theme
-          key: yasp-theme-${{ steps.yasp.outputs.rev }}
-      - if: steps.cache.outputs.cache-hit != 'true'
-        run: cargo install --git https://github.com/yasp-dev/yasp --rev "${{ steps.yasp.outputs.rev }}" --locked yasp-theme
+      - name: Get the pinned yasp-theme
+        run: |
+          cat .github/yasp.env >> "$GITHUB_ENV"
+          . .github/yasp.env
+          curl -fsSL -o "$RUNNER_TEMP/yasp-theme" \
+            "https://github.com/yasp-dev/yasp/releases/download/$YASP_VERSION/yasp-theme-x86_64-unknown-linux-musl"
+          echo "$YASP_THEME_SHA256  $RUNNER_TEMP/yasp-theme" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/yasp-theme"
       - id: check
         env:
+          YASP_THEME: ${{ runner.temp }}/yasp-theme
           PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: node .github/scripts/check.mjs $BASE
@@ -56,12 +56,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - id: yasp
-        run: echo "rev=$(cat .github/yasp-commit)" >> "$GITHUB_OUTPUT"
+      - run: cat .github/yasp.env >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           repository: yasp-dev/yasp
-          ref: ${{ steps.yasp.outputs.rev }}
+          ref: ${{ env.YASP_VERSION }}
           path: yasp
           persist-credentials: false
       - uses: actions/setup-node@v4

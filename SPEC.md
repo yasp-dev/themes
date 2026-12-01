@@ -465,8 +465,8 @@ implementation of this spec. It ships in three forms:
   - `yasp-theme preview <dir>`: serve the sample pages (11.3) with the theme applied, reloading
     on save. (Not built yet. Until then, `yasp theme-fixtures` makes the sample pages in a
     running yasp; see CONTRIBUTING.md.)
-- **In this repository's CI**, built from the yasp commit named in `.github/yasp-commit`. Once a
-  yasp release ships `yasp-theme`, CI will use that release's binary, verified by checksum.
+- **In this repository's CI**, pinned to the yasp release in `.github/yasp.env` and verified
+  against the SHA-256 recorded there. Rendering builds the same release's yasp.
 
 How it checks:
 
