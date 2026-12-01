@@ -1,0 +1,29 @@
+name = "サンプルクラウド稼働状況"
+description = "サンプルクラウドの各サービスの稼働状況です。"
+language = "ja"
+
+[[component]]
+name = "API"
+description = "REST と GraphQL"
+group = "基盤サービス"
+
+[[component]]
+name = "データベース"
+group = "基盤サービス"
+status = "partial_outage"
+
+[[component]]
+name = "管理画面"
+group = "アプリケーション"
+history = [[9, 2, "degraded_performance"]]
+
+[[component]]
+name = "通知配信"
+group = "アプリケーション"
+
+[[incident]]
+title = "データベースへの接続が不安定になっています"
+impact = "major"
+started_minutes_ago = 25
+components = [["データベース", "partial_outage"]]
+updates = [[25, "identified", "一部のリージョンでデータベースへの接続がタイムアウトしています。原因を特定し、対応中です。"]]

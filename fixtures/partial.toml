@@ -1,0 +1,19 @@
+name = "Example Cloud status"
+
+[[component]]
+name = "API"
+group = "Core"
+
+[[component]]
+name = "Webhooks"
+group = "Core"
+status = "partial_outage"
+history = [[5, 6, "degraded_performance"]]
+
+[[component]]
+name = "Dashboard"
+group = "Apps"
+
+[[component]]
+name = "Mobile app"
+group = "Apps"

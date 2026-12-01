@@ -36,6 +36,9 @@ Every theme has a light and a dark version, and status colours keep their meanin
   picker shows them. yasp copies them with `cargo xtask sync-themes`.
 - Every theme goes through `yasp-theme`, the validator that lives in the yasp repository, both
   here and inside yasp itself.
+- [`fixtures/`](fixtures) holds the sample status pages. On every pull request, CI renders the
+  changed theme on each of them in Chromium and Firefox, checks what the browser shows, and
+  comments with screenshots ([`.github/`](.github)).
 
 ## Making a theme
 

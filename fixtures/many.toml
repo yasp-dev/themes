@@ -1,0 +1,166 @@
+name = "Example Cloud status"
+description = "Forty components in five groups."
+
+[[component]]
+name = "Virtual machines"
+group = "Compute"
+
+[[component]]
+name = "Containers"
+group = "Compute"
+
+[[component]]
+name = "Functions"
+group = "Compute"
+
+[[component]]
+name = "Batch jobs"
+group = "Compute"
+status = "degraded_performance"
+
+[[component]]
+name = "GPU instances"
+group = "Compute"
+
+[[component]]
+name = "Autoscaling"
+group = "Compute"
+
+[[component]]
+name = "Load balancers"
+group = "Compute"
+
+[[component]]
+name = "Image registry"
+group = "Compute"
+
+[[component]]
+name = "Object storage"
+group = "Storage"
+
+[[component]]
+name = "Block storage"
+group = "Storage"
+
+[[component]]
+name = "File storage"
+group = "Storage"
+
+[[component]]
+name = "Backups"
+group = "Storage"
+
+[[component]]
+name = "Snapshots"
+group = "Storage"
+
+[[component]]
+name = "Archive"
+group = "Storage"
+history = [[8, 5, "partial_outage"]]
+
+[[component]]
+name = "CDN"
+group = "Storage"
+
+[[component]]
+name = "Data transfer"
+group = "Storage"
+
+[[component]]
+name = "PostgreSQL"
+group = "Databases"
+
+[[component]]
+name = "MySQL"
+group = "Databases"
+
+[[component]]
+name = "Redis"
+group = "Databases"
+history = [[40, 2, "major_outage"]]
+
+[[component]]
+name = "Search"
+group = "Databases"
+
+[[component]]
+name = "Analytics"
+group = "Databases"
+
+[[component]]
+name = "Message queues"
+group = "Databases"
+
+[[component]]
+name = "Streams"
+group = "Databases"
+
+[[component]]
+name = "Time series"
+group = "Databases"
+
+[[component]]
+name = "DNS"
+group = "Networking"
+
+[[component]]
+name = "Private networks"
+group = "Networking"
+
+[[component]]
+name = "VPN"
+group = "Networking"
+status = "partial_outage"
+
+[[component]]
+name = "Firewalls"
+group = "Networking"
+
+[[component]]
+name = "Certificates"
+group = "Networking"
+
+[[component]]
+name = "Edge routing"
+group = "Networking"
+
+[[component]]
+name = "Peering"
+group = "Networking"
+
+[[component]]
+name = "IPv6"
+group = "Networking"
+
+[[component]]
+name = "Sign-in"
+group = "Accounts"
+
+[[component]]
+name = "Billing"
+group = "Accounts"
+
+[[component]]
+name = "Support"
+group = "Accounts"
+
+[[component]]
+name = "API keys"
+group = "Accounts"
+
+[[component]]
+name = "Audit logs"
+group = "Accounts"
+
+[[component]]
+name = "Notifications"
+group = "Accounts"
+
+[[component]]
+name = "Dashboard"
+group = "Accounts"
+
+[[component]]
+name = "Developer docs"
+group = "Accounts"

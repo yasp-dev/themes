@@ -1,0 +1,13 @@
+name = "Example Cloud status"
+
+[[component]]
+name = "API"
+description = "REST and GraphQL"
+status = "degraded_performance"
+history = [[12, 2, "partial_outage"]]
+
+[[component]]
+name = "Dashboard"
+
+[[component]]
+name = "Background jobs"

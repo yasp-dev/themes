@@ -1,0 +1,37 @@
+# Posts the screenshots from a Themes run to its pull request. It runs the scripts on main,
+# never the pull request's, and treats the screenshots it downloads as data only: file names
+# are checked, only PNGs are published, and text from the run is quoted, never run.
+name: Screenshots
+
+on:
+  workflow_run:
+    workflows: [Themes]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+
+jobs:
+  post:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - id: download
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/shots
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - if: steps.download.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHOTS: ${{ runner.temp }}/shots
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: node .github/scripts/comment.mjs

@@ -1,0 +1,101 @@
+# Checks every theme on each push and pull request, and on pull requests renders the changed
+# themes against the sample pages (SPEC.md 11.3). This workflow only reads: screenshots are
+# posted by screenshots.yml, which never runs code from the pull request.
+name: Themes
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: themes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+      existed: ${{ steps.check.outputs.existed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: yasp
+        run: echo "rev=$(cat .github/yasp-commit)" >> "$GITHUB_OUTPUT"
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/yasp-theme
+          key: yasp-theme-${{ steps.yasp.outputs.rev }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: cargo install --git https://github.com/yasp-dev/yasp --rev "${{ steps.yasp.outputs.rev }}" --locked yasp-theme
+      - id: check
+        env:
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: node .github/scripts/check.mjs $BASE
+
+  render:
+    needs: check
+    if: github.event_name == 'pull_request' && needs.check.outputs.changed != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+      CHANGED: ${{ needs.check.outputs.changed }}
+      EXISTED: ${{ needs.check.outputs.existed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: yasp
+        run: echo "rev=$(cat .github/yasp-commit)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: yasp-dev/yasp
+          ref: ${{ steps.yasp.outputs.rev }}
+          path: yasp
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: prep
+        run: echo "themes=$(node .github/scripts/prepare.mjs yasp "$BASE" "$CHANGED" "$EXISTED")" >> "$GITHUB_OUTPUT"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: yasp
+      - working-directory: yasp
+        run: cargo build --release -p yasp
+      - run: |
+          npm install --no-save --ignore-scripts playwright@1.65.1
+          npx playwright install --with-deps chromium firefox
+      - name: Start yasp with the sample pages
+        env:
+          THEMES: ${{ steps.prep.outputs.themes }}
+        run: |
+          mkdir run && cd run
+          printf 'base_url = "http://127.0.0.1:8080"\nlisten = "127.0.0.1:8080"\n[database]\nurl = "sqlite://yasp.db?mode=rwc"\n' > yasp.toml
+          ../yasp/target/release/yasp theme-fixtures ../fixtures --themes "${THEMES// /,}" > seed.log 2>&1 || { cat seed.log; exit 1; }
+          nohup ../yasp/target/release/yasp serve > yasp.log 2>&1 &
+          for i in $(seq 60); do curl -fs -o /dev/null http://127.0.0.1:8080/healthz && exit 0; sleep 1; done
+          cat yasp.log; exit 1
+      - name: Render and check
+        env:
+          THEMES: ${{ steps.prep.outputs.themes }}
+        run: node .github/scripts/render.mjs http://127.0.0.1:8080 "$THEMES" shots
+      - if: always()
+        run: echo "$CHANGED" > shots/changed.txt || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots
+          retention-days: 30

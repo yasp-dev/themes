@@ -463,8 +463,10 @@ implementation of this spec. It ships in three forms:
     renamed assets. (The installable archive arrives with installing, rollout step 5.)
   - `yasp-theme new <id>`: start a theme from a template.
   - `yasp-theme preview <dir>`: serve the sample pages (11.3) with the theme applied, reloading
-    on save. (Arrives with the sample pages, rollout step 4.)
-- **In this repository's CI**, pinned to a released version and verified by checksum.
+    on save. (Not built yet. Until then, `yasp theme-fixtures` makes the sample pages in a
+    running yasp; see CONTRIBUTING.md.)
+- **In this repository's CI**, built from the yasp commit named in `.github/yasp-commit`. Once a
+  yasp release ships `yasp-theme`, CI will use that release's binary, verified by checksum.
 
 How it checks:
 
@@ -554,13 +556,13 @@ SPEC.md               this document
 CONTRIBUTING.md       how to make and submit a theme
 catalogue.toml        which themes are built in, featured or revoked
 themes/<id>/          one folder per theme
-fixtures/             sample pages used for previews and rendering checks
+fixtures/             sample pages used for previews and rendering checks (one TOML file each)
 .github/              CI, templates, CODEOWNERS
 ```
 
 ### 11.2 Submitting a theme
 
-1. Run `yasp-theme new <id>`, design with `yasp-theme preview`, and run
+1. Run `yasp-theme new <id>`, design it against the sample pages, and run
    `yasp-theme check` until it is clean.
 2. Open a pull request that adds or changes exactly one theme folder.
 3. CI runs the checks below and comments with the screenshots.
@@ -570,7 +572,8 @@ fixtures/             sample pages used for previews and rendering checks
 
 ### 11.3 CI checks on every pull request
 
-- `yasp-theme check` on every changed theme.
+- `yasp-theme check` on every theme, and that every theme in `catalogue.toml` exists.
+- A pull request changes one theme, unless a maintainer adds the `several-themes` label.
 - **Rendering checks.** Every theme is rendered by headless Chromium and Firefox against each
   sample page in `fixtures/`, in each mode it supports, at 1280 px and 390 px wide. The sample
   pages are:
@@ -581,16 +584,24 @@ fixtures/             sample pages used for previews and rendering checks
   - scheduled and in-progress maintenance;
   - 40 components in groups;
   - long names in German;
-  - an Arabic page, right to left;
-  - the subscribe page.
+  - a Japanese page (yasp has no right-to-left languages yet; an Arabic page joins the
+    samples when it does);
+  - the subscribe page, and the history and incident pages of the major outage.
 
-  For each one, CI checks that:
-  - every protected part is visible, inside the viewport width and not covered;
-  - every text element meets the contrast rule in section 8, measured on the rendered pixels;
+  `yasp theme-fixtures` turns the files in `fixtures/` into pages. For each one, CI checks that:
+  - every protected part is visible, inside the viewport width and not covered (tooltips and the
+    contents of collapsed groups are hidden by design and skipped);
   - nothing overflows horizontally;
-  - the page makes no network request outside the theme's own files.
-- **Screenshots.** CI posts the screenshots to the pull request. For a change to an existing
-  theme, it also posts a before/after comparison.
+  - the page makes no network request outside yasp and breaks no Content Security Policy rule;
+  - every text element meets the contrast rule in section 8, measured on the rendered pixels.
+    (Not built yet; the validator's contrast check on the tokens applies meanwhile.)
+
+  A theme with files in `assets/` isn't rendered yet: yasp can't compile one in until installing
+  arrives (rollout step 5). The other checks still apply.
+- **Screenshots.** CI posts the screenshots to the pull request, in one comment it updates on
+  each push. For a change to an existing theme, it also posts a before/after comparison. The
+  rendering job has read-only access; a separate workflow on `main` publishes the images to the
+  `previews` branch and writes the comment, treating the run's output as data.
 - **Size and naming.** It checks the file size limits and that the `id` is new.
 
 ### 11.4 Rules for themes

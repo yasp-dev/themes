@@ -1,0 +1,29 @@
+name = "Statusseite der Beispiel-Rechenzentrumsgesellschaft"
+description = "Aktueller Betriebszustand sämtlicher Dienste, einschließlich Programmierschnittstellen und Zahlungsabwicklung."
+language = "de"
+
+[[component]]
+name = "Programmierschnittstelle (REST und GraphQL)"
+description = "Anwendungsprogrammierschnittstellenzugriffsverwaltung"
+group = "Kerndienste und Infrastrukturkomponenten"
+
+[[component]]
+name = "Datenbankreplikationsüberwachungssystem"
+group = "Kerndienste und Infrastrukturkomponenten"
+status = "degraded_performance"
+
+[[component]]
+name = "Zahlungsabwicklungsschnittstelle für Geschäftskunden"
+group = "Kundenportal"
+history = [[14, 3, "partial_outage"]]
+
+[[component]]
+name = "Benachrichtigungszustellungsdienst"
+group = "Kundenportal"
+
+[[maintenance]]
+title = "Wartungsarbeiten an der Datenbankreplikationsinfrastruktur"
+body = "Schreibzugriffe sind während der Umstellung für bis zu zehn Minuten unterbrochen."
+starts_in_minutes = 1440
+minutes = 90
+components = ["Datenbankreplikationsüberwachungssystem"]

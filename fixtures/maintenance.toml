@@ -1,0 +1,24 @@
+name = "Example Cloud status"
+
+[[component]]
+name = "API"
+
+[[component]]
+name = "Database"
+
+[[component]]
+name = "Search"
+
+[[maintenance]]
+title = "Database upgrade"
+body = "Writes pause for up to ten minutes while we move to the new version."
+starts_in_minutes = -20
+minutes = 60
+components = ["Database"]
+
+[[maintenance]]
+title = "Search index rebuild"
+body = "Search results may be incomplete while the index rebuilds."
+starts_in_minutes = 2880
+minutes = 120
+components = ["Search"]

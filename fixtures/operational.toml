@@ -1,0 +1,18 @@
+name = "Example Cloud status"
+description = "Live status of Example Cloud's services."
+
+[[component]]
+name = "API"
+description = "REST and GraphQL"
+history = [[61, 3, "degraded_performance"], [12, 2, "partial_outage"]]
+
+[[component]]
+name = "Dashboard"
+history = [[33, 4, "degraded_performance"]]
+
+[[component]]
+name = "Background jobs"
+
+[[component]]
+name = "Network"
+history = [[47, 1, "major_outage"], [20, 1, "under_maintenance"]]

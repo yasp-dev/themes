@@ -32,10 +32,17 @@ The folder name is the theme's id: lowercase letters, digits and hyphens.
 - **Keep it readable.** The validator checks contrast in both modes. Status colours must stay
   recognisable: green is fine, red is an outage, and so on.
 
-To see your theme on a real page, add its id to `catalogue.toml`, copy this repository into a yasp
-checkout with `cargo xtask sync-themes <this checkout>`, and run yasp
-(`cargo run -p yasp -- demo-seed && cargo run -p yasp -- serve`). Pick it under Status pages →
-Theme.
+To see your theme on real pages, add its id to `catalogue.toml`, copy this repository into a yasp
+checkout with `cargo xtask sync-themes <this checkout>`, then make the sample pages and start
+yasp:
+
+```sh
+cargo run -p yasp -- theme-fixtures <this checkout>/fixtures --themes my-theme
+cargo run -p yasp -- serve
+```
+
+Open `/p/my-theme--major`, `/p/my-theme--german` and the rest ([fixtures/](fixtures/README.md)
+lists them). These are the pages CI checks.
 
 ## 4. Check it
 
@@ -49,7 +56,9 @@ specification it breaks.
 ## 5. Open a pull request
 
 - One theme per pull request.
-- Include light and dark screenshots of the status page in the description.
+- CI checks the theme, renders it on every sample page in Chromium and Firefox, light and dark,
+  desktop and phone, and comments with screenshots (and before/after ones for a change). Fix
+  anything it reports.
 - Changes to an existing theme bump its `version`.
 - A maintainer reviews every theme. Themes must not copy another product's or company's brand,
   and contain no text or images beyond decoration ([section 11.4](SPEC.md#114-rules-for-themes)).

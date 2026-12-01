@@ -1,0 +1,40 @@
+name = "Example Cloud status"
+description = "Live status of Example Cloud's services."
+
+[[component]]
+name = "API"
+group = "Core"
+history = [[30, 2, "degraded_performance"]]
+
+[[component]]
+name = "Database"
+group = "Core"
+
+[[component]]
+name = "Dashboard"
+group = "Apps"
+
+[[component]]
+name = "Webhooks"
+group = "Apps"
+
+[[incident]]
+title = "API and database unavailable"
+impact = "critical"
+started_minutes_ago = 50
+components = [["API", "major_outage"], ["Database", "major_outage"], ["Dashboard", "degraded_performance"]]
+updates = [
+  [50, "investigating", "Requests to the API are failing and the dashboard is slow. We're investigating."],
+  [30, "identified", "The primary database ran out of disk space. We're moving it to a larger volume."],
+  [8, "monitoring", "Writes are working again on the new volume. We're watching error rates while the API recovers."],
+]
+
+[[incident]]
+title = "Delayed webhook deliveries"
+impact = "minor"
+started_minutes_ago = 2880
+components = [["Webhooks", "degraded_performance"]]
+updates = [
+  [2880, "investigating", "Webhooks are arriving up to ten minutes late."],
+  [2800, "resolved", "The queue has drained and deliveries are on time."],
+]
