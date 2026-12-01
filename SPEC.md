@@ -128,6 +128,13 @@ Rules:
   visitor's mode switch. The same goes for dark.
 - Every token the theme leaves out takes the engine default (the yasp default theme's value).
 - `description` is at most 140 characters. `name` is at most 32.
+- `[vars]` and `[vars.dark]` hold the theme's own CSS variables (for example
+  `glow = "rgba(70,40,140,.14)"`), which `theme.css` reads with `var(--glow)`. Names are lowercase
+  letters, digits and hyphens and may not start with `y-`. Values go through the same checks as
+  values in `theme.css`.
+- Everything that differs between light and dark mode lives here, in `[tokens.dark]` and
+  `[vars.dark]`. `theme.css` has no light/dark logic of its own, so a page always matches the
+  mode the visitor picked, whether that came from their system setting or the page's switch.
 
 ## 4. Design tokens
 
@@ -156,8 +163,9 @@ for example `--y-paper`. Tokens are the stable, preferred way to style a theme.
 | `on-status` | Text and icons on any status colour |
 | `shadow-colour` | Colour used in the shadow tokens |
 
-Values may be hex (`#RGB`, `#RRGGBB`, `#RRGGBBAA`), `rgb()`, `hsl()`, `oklch()`, or
-`color-mix()` of other colour tokens.
+Values may be hex (`#RGB`, `#RGBA`, `#RRGGBB`, `#RRGGBBAA`), `rgb()`, `hsl()`, `oklch()`,
+`transparent`, `white` or `black`. (`color-mix()` may come in a later engine version; colour
+tokens need literal values so the validator can measure contrast.)
 
 ### 4.2 Type
 
@@ -172,8 +180,13 @@ Values may be hex (`#RGB`, `#RRGGBB`, `#RRGGBBAA`), `rgb()`, `hsl()`, `oklch()`,
 | `label-case` | Letter case of labels and badges | `none` or `uppercase` |
 | `label-tracking` | Letter spacing of labels | `0` to `0.12em` |
 
-System keywords are `system-sans`, `system-serif`, `system-mono` and `system-rounded`. Each maps
-to a font stack chosen by the engine, so no font is downloaded.
+A font value is a comma-separated list of families, like CSS `font-family`. Each family is one
+declared in `[fonts]`, one yasp ships (`Chakra Petch`, `IBM Plex Sans`, `IBM Plex Mono`), a
+generic family (`sans-serif`, `system-ui`, `ui-monospace`…), or a font installed on the
+visitor's device, which is used if present and never downloaded.
+
+The whole value may instead be a system keyword: `system-sans`, `system-serif`, `system-mono` or
+`system-rounded`. Each maps to a font stack chosen by the engine.
 
 One rule applies across the type tokens. A theme may use **at most three families**, counting
 system keywords, and `font-label` must equal `font-body` or `font-display`. This rule exists
@@ -201,7 +214,18 @@ labels and its footer each used a different face.
 | `bar-gap` | Gap between daily bars | `0` to `4px` |
 | `bar-radius` | Corners of each daily bar | `0` to `4px` |
 
-### 4.5 What the engine always draws
+### 4.5 Engine variables
+
+Besides the tokens, `theme.css` and `[vars]` may read three variables the engine sets, but not
+set them:
+
+| Variable | Holds |
+|---|---|
+| `--brand` | The page's brand colour, when the admin has set one |
+| `--pfill` | The partial-outage hatching, as a background image |
+| `--y-status-colour` | On a status badge, the colour of the status it shows |
+
+### 4.6 What the engine always draws
 
 Some marks carry meaning, so the engine draws them and themes may recolour them but not remove
 them:
@@ -247,20 +271,25 @@ rules is an error and the theme is rejected. The validator never quietly drops a
 
 ### 6.1 Selectors
 
-- Every selector must be anchored on a **part** (6.2) or on the root element.
-  - `.y-card .y-title` and `.y-footer a` are fine.
+- Every selector must be anchored on a **part** (6.2) or on `:root`, anywhere in the selector,
+  including inside `:is()` and `:where()`.
+  - `.y-card .y-incident-title`, `.y-footer a` and `.y-meta > * + *` are fine.
   - `a`, `div > span` and `*` on their own are not.
   - Inside a part, plain element selectors are fine: `.y-incident-body p`.
+  - To style an element wherever it appears on the page without raising specificity, anchor it
+    with `:where()`: `:where(.y-page) h2`.
 - ID selectors are not allowed.
 - Attribute selectors may test only these attributes:
-  - the engine's own: `data-y-*`, `data-status`, `data-impact`, `data-mode`;
-  - plus `open`, `aria-current`, `aria-expanded`, `dir` and `lang`.
+  - the engine's own: `data-y-*`, `data-status`, `data-impact`, `data-variant`;
+  - plus `open`, `aria-current`, `aria-expanded`, `dir`, `lang` and `type`.
   - Selectors on `value`, `href`, `src`, `name` or any other attribute are rejected, so a theme
     can't react to what a visitor types or to where links go.
 - Allowed pseudo-classes:
   - `:hover`, `:focus`, `:focus-visible`, `:focus-within`, `:active`;
-  - `:first-child`, `:last-child`, `:nth-child()`, `:nth-of-type()`, `:not()`, `:is()`, `:where()`;
-  - `:empty`, `:open`;
+  - `:first-child`, `:last-child`, `:only-child`, `:first-of-type`, `:last-of-type`,
+    `:nth-child()`, `:nth-last-child()`, `:nth-of-type()`, `:nth-last-of-type()` (an+b only);
+  - `:not()`, `:is()`, `:where()`;
+  - `:empty`, `:open`, `:checked`, `:disabled`, `:root`;
   - `:has()` only when every selector inside it is itself allowed.
 - Allowed pseudo-elements: `::before`, `::after`, `::marker`, `::placeholder`, `::selection`,
   `::-webkit-details-marker`.
@@ -273,34 +302,44 @@ contract. yasp's other classes may change in any release.
 | Part | Element |
 |---|---|
 | `y-page` | The `<body>` |
-| `y-header`, `y-brand`, `y-nav`, `y-mode-switch` | Header, logo with page name, links, light/dark switch |
-| `y-banner`, `y-banner-title`, `y-banner-meta` | Overall status banner, its headline, its "checked · components · uptime" line |
+| `y-wrap` | The content column inside the header, banner, main area and footer |
+| `y-header`, `y-brand`, `y-nav`, `y-mode-switch`, `y-subscribe` | Header, logo with page name, links, light/dark switch, the "Get updates" link |
+| `y-hero` | The banner and the page description together |
+| `y-banner`, `y-banner-title` | Overall status banner and its headline. Carries `data-status` |
+| `y-meta` | A "checked · 3 components · 99.98%" line, in the banner and on incident pages |
 | `y-description` | The page description under the banner |
 | `y-section`, `y-section-title` | Each section and its heading |
-| `y-incident`, `y-incident-head`, `y-incident-title`, `y-incident-time`, `y-incident-body`, `y-incident-affects` | An incident or maintenance card and its pieces |
-| `y-badge` | A status, impact or phase badge. Carries `data-status` or `data-impact` |
-| `y-group`, `y-group-head`, `y-group-body` | A collapsible component group |
-| `y-component`, `y-component-name`, `y-component-description` | One component |
-| `y-bars`, `y-bar`, `y-tooltip`, `y-axis`, `y-uptime` | The 90-day bars, one day, its hover card, the axis under the bars, the uptime figure |
+| `y-page-title` | The heading of an inner page (history, an incident, a day) |
+| `y-cards`, `y-card` | A list of cards, and one card: an incident, a maintenance, a metric or a postmortem |
+| `y-incident`, `y-incident-head`, `y-incident-title`, `y-incident-affects`, `y-incident-body` | An incident or maintenance card and its pieces. Carries `data-impact` |
+| `y-when` | The status and time beside an incident, update or day |
+| `y-updates`, `y-update` | The updates on an incident page, and one update |
+| `y-badge` | Any badge. Status badges are also `y-status` (with `data-status`); incident badges are also `y-impact` (with `data-impact`) |
+| `y-group`, `y-group-head`, `y-group-body` | A collapsible component group, its `<summary>` and its list |
+| `y-components`, `y-component`, `y-component-text`, `y-component-name`, `y-component-description` | The component list, one component, its name and description together, then each alone |
+| `y-bars`, `y-bar`, `y-tooltip` | The 90-day bars, one day (with `data-status`), its hover card |
+| `y-axis`, `y-axis-90`, `y-axis-30`, `y-uptime` | The axis under the bars, its "90 days ago" and "30 days ago" labels (one shows, by width), the uptime figure |
 | `y-regions`, `y-latency` | Per-region status, the 24 h response chart |
 | `y-legend` | The bar colour key |
-| `y-metrics`, `y-metric` | The metrics section and one chart |
+| `y-metrics`, `y-metric` | The metrics grid and one chart |
 | `y-footer` | The page footer |
-| `y-button`, `y-link`, `y-input`, `y-notice` | Buttons, standalone links, form fields, notices on the subscribe and sign-in pages |
+| `y-panel`, `y-options`, `y-option`, `y-input`, `y-button`, `y-notice`, `y-signin-note` | On the subscribe and sign-in pages: a form panel, a list of choices, one choice, a field, a button (with `data-variant`), a notice, and the "some components need sign-in" note |
 | `y-custom-header`, `y-custom-footer` | The admin's own header and footer HTML (read-only: see 6.4) |
 
 State is exposed as attributes, never as class names:
 
 - `data-status`: `operational`, `degraded`, `partial`, `major`, `maintenance`, `none`.
 - `data-impact`: `none`, `minor`, `major`, `critical`, `maintenance`.
-- `data-mode` on the root: `light` or `dark`.
+- `data-variant` on buttons: `secondary` or `danger`; absent for the main button.
 - `open` on groups.
 
 ### 6.3 At-rules
 
 - **Allowed:**
-  - `@media`, limited to `prefers-color-scheme`, `prefers-reduced-motion`, `prefers-contrast`,
-    `width`, `min-width`, `max-width`, `hover`, `pointer`, `print`;
+  - `@media`, limited to `width`, `height` (and their `min-`/`max-` forms, or ranges like
+    `(width >= 40rem)`), `orientation`, `aspect-ratio`, `hover`, `any-hover`, `pointer`,
+    `any-pointer`, `prefers-reduced-motion`, `prefers-contrast`, and the `screen` and `print`
+    types. Not `prefers-color-scheme`: light and dark values go in `theme.toml` (section 3);
   - `@supports`;
   - `@container`;
   - `@keyframes`.
@@ -325,13 +364,17 @@ State is exposed as attributes, never as class names:
 - **`position: fixed`** is not allowed. **`position: sticky`** is allowed only on `y-header`,
   `y-section-title` and `y-group-head`.
 - **Hiding.** `display: none`, `visibility: hidden`, `opacity` under `0.6`, `font-size` under
-  `10px`, `clip-path` and `transform: scale()` under `0.5` are rejected on these protected parts:
-  - `y-banner` and its children;
-  - `y-incident` and its children;
-  - `y-badge`;
-  - `y-component-name`;
-  - `y-section-title`;
-  - `y-nav`.
+  `10px`, `clip-path` and `transform: scale()` under `0.5` are rejected:
+  - on anything inside `y-banner`, `y-incident` or `y-update`;
+  - on these parts themselves: `y-banner-title`, `y-meta`, `y-cards`, `y-card`,
+    `y-incident-head`, `y-incident-title`, `y-incident-affects`, `y-incident-body`, `y-when`,
+    `y-updates`, `y-badge`, `y-status`, `y-impact`, `y-components`, `y-component`,
+    `y-component-text`, `y-component-name`, `y-section`, `y-section-title`, `y-group`,
+    `y-group-body`, `y-nav`.
+
+  Pseudo-elements (`::before`, `::after`) are decoration and exempt. So is a `clip-path`
+  `polygon()` that only trims corners: every coordinate is `0`, `100%`, up to `32px`, or
+  `calc(100% - ` up to `32px)`.
 
   Static checks can't catch every way to hide something (white text on white, say). The
   repository's rendering checks (11.3) cover the rest before a theme is published.
@@ -340,7 +383,11 @@ State is exposed as attributes, never as class names:
 - **Animation.** Allowed, but the engine disables all theme animation and transition under
   `prefers-reduced-motion: reduce`, and no animation may run longer than 1 second per cycle or
   loop on a protected part.
-- **`!important`.** Not allowed. The engine's layering (section 10) makes it unnecessary.
+- **`!important`.** Not allowed. The theme loads after the engine's stylesheet (section 10), so
+  it already wins ties.
+- **Variables.** `theme.css` may not set custom properties; they go in `theme.toml`. It may read
+  tokens (`--y-…`), the theme's own `[vars]` and the engine variables in 4.5, and nothing else, so
+  a typo is an error rather than a silent fallback.
 
 ### 6.5 Size
 
@@ -351,8 +398,11 @@ State is exposed as attributes, never as class names:
 **Fonts**
 
 - WOFF2 only, at most 300 KB per file and 8 files per theme.
-- Each font is fully parsed by the validator, and the file is rejected if any table fails to
-  parse. Browsers also run every web font through their own sanitiser (OTS) before using it.
+- Each font's structure is checked by the validator: the header, every table entry (only
+  standard font tables are allowed, and no collections, metadata or private data), and the
+  compressed font data, which is decompressed in full and must be exactly the length the table
+  directory says. Browsers then run every web font through their own sanitiser (OTS) before
+  using it.
 - The font's own licence must allow embedding and redistribution: SIL OFL 1.1, Apache-2.0 or
   similar. The font's licence text goes in `LICENSE` or `assets/<family>-LICENSE.txt`.
 - Families are declared in `[fonts]`. The engine generates the `@font-face` rules, always with
@@ -360,16 +410,15 @@ State is exposed as attributes, never as class names:
 
 **Images**
 
-- PNG, WebP, AVIF or SVG. At most 400 KB per file, 1 MB in total, 4096 px on the longest side.
-- Raster images are decoded and re-encoded by the validator. That strips metadata and anything
-  hidden in the file. An image that fails to decode is rejected.
-- SVGs are parsed and written out again from a minimal allowed set: shapes, paths, gradients,
-  patterns, masks and filters. The rewrite drops scripts, `foreignObject`, event attributes,
-  external references, embedded CSS and anything else outside that set.
+- PNG or WebP, not animated. At most 400 KB per file and 4096 px on the longest side.
+- Every image is decoded and encoded again by the validator, as lossless PNG or WebP. That
+  strips metadata and anything hidden in the file. An image that fails to decode is rejected.
+- SVG and AVIF may be added in a later engine version. Doing them safely needs an SVG rewriter
+  and an AVIF decoder, and engine 1.0 keeps its dependencies small.
 
 **Whole theme**
 
-The built archive is at most 2 MB.
+All assets together are at most 2 MB.
 
 ## 8. Accessibility rules
 
@@ -379,12 +428,17 @@ from a file:
 - `ink` on `paper`, `surface` and `surface-sunk`: contrast at least 4.5:1, in every mode the
   theme supports.
 - `ink-muted` on the same three surfaces: at least 4.5:1. It is used for small text.
-- `on-status` on each status colour: at least 4.5:1. That is how badges and the banner stay
-  readable.
+- `on-status` on `status-operational`, `status-degraded`, `status-major` and
+  `status-maintenance`: at least 4.5:1. That is how badges and the banner stay readable.
+- `ink` on `status-none`: at least 4.5:1 (no-data badges use ink).
+- Semi-transparent colours are measured over what's under them: surfaces over `paper`, `paper`
+  over white.
 - `on-accent` on `accent`: at least 4.5:1.
-- The five status colours must be told apart: each pair differs by at least 15 in OKLCH
-  lightness × 100, or by at least 60° of hue. The engine's status squares and hatching remain as
-  a second cue.
+- `status-operational`, `status-degraded`, `status-major`, `status-maintenance` and
+  `status-none` must be told apart. Each pair differs by at least 15 in OKLCH lightness × 100,
+  or by at least 0.08 in chroma (vividness), or by at least 60° of hue, or one is grey and the
+  other isn't. `status-partial` may equal `status-major`: the hatching tells them apart. The
+  engine's status squares and hatching remain as a second cue.
 - `theme.css` may not set `outline: none` or `outline: 0` on `:focus-visible` unless the same
   rule sets a visible `box-shadow` or `border` instead.
 
@@ -400,24 +454,27 @@ implementation of this spec. It ships in three forms:
 - **As a command-line tool**, released alongside yasp:
   - `yasp-theme check <dir>`: run every check in this spec and print each problem with its file,
     line and the rule it breaks.
-  - `yasp-theme build <dir>`: check, then write the rewritten theme and its archive.
+  - `yasp-theme build <dir> --out <dir>`: check, then write the rewritten stylesheet and the
+    renamed assets. (The installable archive arrives with installing, rollout step 5.)
   - `yasp-theme new <id>`: start a theme from a template.
   - `yasp-theme preview <dir>`: serve the sample pages (11.3) with the theme applied, reloading
-    on save.
+    on save. (Arrives with the sample pages, rollout step 4.)
 - **In this repository's CI**, pinned to a released version and verified by checksum.
 
 How it checks:
 
 1. It parses `theme.toml` against the schema in section 3. Unknown keys are errors.
 2. It checks token values against their types and ranges, then the accessibility rules.
-3. It parses `theme.css` with a standards-compliant CSS parser (`lightningcss`) and walks every
-   rule. Each selector, at-rule, property and value is checked against section 6. Anything not
+3. It parses `theme.css` with a standards-compliant CSS parser (`cssparser`, the one Firefox
+   uses) and walks every rule. Each selector, at-rule, property and value is checked against section 6. Anything not
    allowed is an error.
 4. It writes `theme.css` back out from the parsed tree, minified. A theme is never served as its
    author wrote it, only as the validator wrote it. Comments, escapes, odd encodings and parser
    tricks don't survive.
-5. It parses and re-encodes every asset (section 7), and renames each file to its SHA-256 hash.
-6. It writes a build manifest listing every file, its hash and the engine version used.
+5. It checks and re-encodes every asset (section 7), and renames each file to its name plus the
+   start of its SHA-256 hash.
+6. It writes the token and variable blocks from `theme.toml`, then the `@font-face` rules, then
+   the rewritten `theme.css`, as one stylesheet.
 
 Every error message names the rule it breaks, with a link to the matching section of this spec.
 
@@ -427,11 +484,13 @@ Every error message names the rule it breaks, with a link to the matching sectio
 
 On a status page, yasp loads stylesheets in this order. Later layers win:
 
-1. The engine's base stylesheet, built only on tokens and parts.
-2. The engine's token defaults.
-3. The theme's tokens, then its `theme.css`, inside a `@layer theme`.
-4. The page's brand colour.
-5. The page's custom CSS from its settings, inside `@layer custom`.
+1. The engine's base stylesheet, with its token defaults.
+2. The theme: its token and variable blocks, its `@font-face` rules, then its `theme.css`.
+3. The page's brand colour.
+4. The page's custom CSS from its settings.
+
+No CSS layers are used: the theme wins over the engine because it comes later, and the page's
+own CSS wins over the theme the same way.
 
 **Serving**
 
@@ -475,6 +534,10 @@ replaces it, and the previous version is kept until the update has been applied.
 yasp ships with the themes from this repository that are marked `builtin = true` in
 `catalogue.toml`. They are compiled into the binary at a pinned commit and validated during
 yasp's build, so a status page never depends on the network to look right.
+
+Until rollout step 4 moves them here, the built-in themes live in the yasp repository under
+`crates/yasp-web/themes/<id>/`, in exactly this format. yasp's build script runs each one
+through the validator and fails the build if any breaks this specification.
 
 ## 11. This repository
 
